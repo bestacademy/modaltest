@@ -64,7 +64,7 @@ const INST = {
   C: ['C · Speaking Test', 'Bayangkan kamu karyawan hotel. Ucapkan kalimat di bawah ini dengan jelas dalam bahasa Inggris.']
 };
 // Isi dengan URL Web App (/exec) HANYA jika Index.html di-hosting di luar Apps Script (mis. GitHub Pages).
-const API_URL = '';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwtWm1iFKKCPsdFGtjS3oBxjPqy0UVcBblRhA9PomAlFWZ1BRawdTlGH79PKP-WaCLv/exec';
 function call(fn, arg, ok, fail) {
   if (window.google && google.script && google.script.run) {
     const r = google.script.run.withSuccessHandler(ok).withFailureHandler(fail);
