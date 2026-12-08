@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotel English Quiz</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1e2440;--mut:#6b7390;--pri:#4f46e5;--pri2:#eef0ff;--ok:#16a34a;--okbg:#e8f8ee;--bad:#dc2626;--badbg:#fdecec;--line:#dfe3f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+header .logo{width:40px;height:40px;border-radius:12px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:20px}
+header h1{font-size:18px;margin:0}header small{color:var(--mut)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .3s}
+.card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 4px 18px rgba(30,36,64,.07)}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--pri);background:var(--pri2);padding:3px 10px;border-radius:99px}
+h2{margin:10px 0 4px;font-size:20px}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid #c7caff;border-color:var(--pri)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;font-weight:600}
+.btn{background:var(--pri);color:#fff}.btn:disabled{background:#b9bce0;cursor:not-allowed}
+.ghost{background:var(--pri2);color:var(--pri)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row .grow{flex:1}
+.line{min-height:64px;border:2px dashed var(--line);border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.line.empty::before{content:"Ketuk kata di bawah untuk menyusun kalimat";color:var(--mut);font-size:14px}
+.tile{background:#fff;border:1.5px solid var(--line);color:var(--ink);padding:10px 14px;border-radius:10px;font-size:17px}
+.tile.on{background:var(--pri2);border-color:var(--pri);color:var(--pri)}
+.q{font-size:20px;font-weight:600;margin:10px 0}
+.say{font-size:22px;font-weight:700;margin:12px 0;line-height:1.7}
+.say span{padding:1px 4px;border-radius:6px}.say .g{background:var(--okbg);color:var(--ok)}.say .r{background:var(--badbg);color:var(--bad)}
+.sit{background:var(--pri2);border-radius:12px;padding:10px 14px;font-size:14px}
+.mic{width:76px;height:76px;border-radius:50%;background:var(--pri);color:#fff;font-size:30px;padding:0}
+.mic.on{background:var(--bad);animation:p 1s infinite}
+@keyframes p{50%{box-shadow:0 0 0 14px rgba(220,38,38,.15)}}
+.pct{font-size:44px;font-weight:800}.good{color:var(--ok)}.mid{color:#d97706}.low{color:var(--bad)}
+.center{text-align:center}.note{font-size:13px;color:var(--mut)}
+.err{background:var(--badbg);color:var(--bad);padding:10px 14px;border-radius:12px;margin-top:12px;font-size:14px}
+.sc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.sc div{background:var(--pri2);border-radius:14px;padding:12px;text-align:center}.sc b{display:block;font-size:24px}
+.rv{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.rv .k{color:var(--ok);font-weight:600}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid #fff5;border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(max-width:480px){.tile{font-size:16px;padding:9px 12px}.sc b{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo">🏨</div><div><h1>Hotel English Quiz</h1><small>Modal Verbs · Arrange · Translate · Speaking</small></div></header>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="app" class="card"><p class="center"><span class="note">Memuat soal…</span></p></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const INST = {
+  A: ['A · Arrange the Words', 'Susunlah kata-kata berikut menjadi kalimat bahasa Inggris yang benar!'],
+  B: ['B · Translate Indonesian into English', 'Terjemahkan ke bahasa Inggris dengan menggunakan modal yang tepat!'],
+  C: ['C · Speaking Test', 'Bayangkan kamu karyawan hotel. Ucapkan kalimat di bawah ini dengan jelas dalam bahasa Inggris.']
+};
+// Isi dengan URL Web App (/exec) HANYA jika Index.html di-hosting di luar Apps Script (mis. GitHub Pages).
+const API_URL = '';
+function call(fn, arg, ok, fail) {
+  if (window.google && google.script && google.script.run) {
+    const r = google.script.run.withSuccessHandler(ok).withFailureHandler(fail);
+    return arg === undefined ? r[fn]() : r[fn](arg);
+  }
+  if (!API_URL) { fail(new Error('API_URL belum diisi.')); return; }
+  const opt = arg === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(arg) };
+  fetch(arg === undefined ? API_URL + '?action=questions' : API_URL, opt)
+    .then(r => r.json()).then(d => d && d.ok === false ? fail(new Error(d.error)) : ok(d)).catch(fail);
+}
+let Q = null, steps = [], S = { nama: '', kelas: '', i: 0, A: {}, B: {}, C: {} }, busy = false, rec = null, listening = false;
+
+/* ---------- Muat soal ---------- */
+call('getQuestions', undefined,
+  d => { Q = d;
+    steps = [...d.arrange.map(q => ({ s: 'A', q })), ...d.translate.map(q => ({ s: 'B', q })), ...d.speak.map(q => ({ s: 'C', q }))];
+    start(); },
+  e => { $('#app').innerHTML = '<div class="err">Gagal memuat soal: ' + esc(e.message || e) + '</div>'; });
+
+function start() {
+  $('#bar').style.width = '0';
+  $('#app').innerHTML = `
+    <span class="tag">Mulai</span><h2>Selamat datang!</h2>
+    <p class="hint">30 soal: 10 Arrange, 10 Translate, 10 Speaking. Gunakan Google Chrome dan izinkan mikrofon untuk bagian Speaking.</p>
+    <label for="nm">Nama lengkap</label><input id="nm" maxlength="80" autocomplete="name" value="${esc(S.nama)}">
+    <label for="kl">Kelas</label><input id="kl" maxlength="30" value="${esc(S.kelas)}">
+    <div id="msg"></div>
+    <div class="row"><button class="btn grow" id="go">Mulai Kuis</button></div>`;
+  $('#go').onclick = () => {
+    S.nama = $('#nm').value.trim(); S.kelas = $('#kl').value.trim();
+    if (!S.nama) { $('#msg').innerHTML = '<div class="err">Nama wajib diisi.</div>'; return; }
+    S.i = 0; render();
+  };
+}
+
+/* ---------- Tampilan soal ---------- */
+function render() {
+  const st = steps[S.i], q = st.q, n = steps.length;
+  $('#bar').style.width = (S.i / n * 100) + '%';
+  let body = '';
+  if (st.s === 'A') {
+    const a = S.A[q.id] || (S.A[q.id] = []);
+    body = `<div class="line ${a.length ? '' : 'empty'}" id="line">${a.map(i => `<button class="tile on" data-r="${i}">${esc(q.words[i])}</button>`).join('')}</div>
+      <div class="line" style="border-style:solid;background:#fafbff">${q.words.map((w, i) => a.includes(i) ? '' : `<button class="tile" data-i="${i}">${esc(w)}</button>`).join('')}</div>
+      <button class="ghost" id="rs">↺ Ulangi</button>`;
+  } else if (st.s === 'B') {
+    body = `<div class="q">${esc(q.text)}</div>
+      <label for="tr">Jawaban (bahasa Inggris)</label><textarea id="tr" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="false">${esc(S.B[q.id] || '')}</textarea>`;
+  } else {
+    const c = S.C[q.id];
+    body = `<div class="sit"><b>${esc(q.topic)}</b> — ${esc(q.situation)}<br><i>${esc(q.prompt)}</i></div>
+      <div class="say" id="say">${c && c.marks ? c.marks.map(m => `<span class="${m.ok ? 'g' : 'r'}">${esc(m.w)}</span>`).join(' ') : esc(q.target)}</div>
+      <div class="center">
+        <button class="mic ${listening ? 'on' : ''}" id="mic" aria-label="Mulai bicara">🎤</button>
+        <p class="note" id="mst">${listening ? 'Mendengarkan… silakan bicara' : (supportSR() ? 'Ketuk mikrofon lalu ucapkan kalimat di atas' : 'Browser ini tidak mendukung pengenalan suara. Gunakan Google Chrome.')}</p>
+        ${c ? `<div class="pct ${c.acc >= 85 ? 'good' : c.acc >= 60 ? 'mid' : 'low'}">${c.acc}%</div>
+          <div><b>${c.acc >= 85 ? 'Excellent!' : c.acc >= 70 ? 'Good job!' : c.acc >= 50 ? 'Keep practicing' : 'Try again'}</b></div>
+          <div class="note">Terdengar: “${esc(c.text || '-')}” · percobaan ke-${c.tries}</div>` : ''}
+        <div class="row" style="justify-content:center"><button class="ghost" id="hear">🔊 Dengarkan contoh</button></div>
+      </div>
+      <div id="msg"></div>`;
+  }
+  const last = S.i === n - 1;
+  $('#app').innerHTML = `<span class="tag">${INST[st.s][0]}</span><p class="hint" style="margin-top:8px">${INST[st.s][1]}</p>
+    <div class="note">Soal ${S.i + 1} dari ${n}</div>${body}
+    <div id="err"></div>
+    <div class="row">${S.i > 0 ? '<button class="ghost" id="bk">← Kembali</button>' : ''}
+      ${st.s === 'C' ? '<button class="ghost" id="skip">Lewati</button>' : ''}
+      <button class="btn grow" id="nx">${last ? 'Selesai & Kirim' : 'Lanjut →'}</button></div>`;
+  bind(st); refresh(st);
+}
+
+function supportSR() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+
+function ready(st) {
+  const q = st.q;
+  if (st.s === 'A') return (S.A[q.id] || []).length === q.words.length;
+  if (st.s === 'B') return (S.B[q.id] || '').trim().length > 0;
+  return !!S.C[q.id];
+}
+function refresh(st) { $('#nx').disabled = busy || !ready(st); }
+
+function bind(st) {
+  const q = st.q;
+  $('#nx').onclick = next;
+  if ($('#bk')) $('#bk').onclick = () => { stopRec(); S.i--; render(); };
+  if (st.s === 'A') {
+    $('#app').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const a = S.A[q.id];
+      if (b.dataset.i !== undefined) a.push(+b.dataset.i);
+      else if (b.dataset.r !== undefined) a.splice(a.indexOf(+b.dataset.r), 1);
+      else if (b.id === 'rs') S.A[q.id] = [];
+      else return;
+      render();
+    };
+  } else if (st.s === 'B') {
+    $('#app').onclick = null;
+    $('#tr').oninput = e => { S.B[q.id] = e.target.value; refresh(st); };
+    $('#tr').focus();
+  } else {
+    $('#app').onclick = null;
+    $('#mic').onclick = () => listening ? stopRec() : listen(q);
+    $('#hear').onclick = () => speak(q.target);
+    $('#skip').onclick = () => { stopRec(); S.C[q.id] = { acc: 0, text: '(dilewati)', tries: 0, marks: null }; next(); };
+  }
+}
+
+/* ---------- Speaking: pengenalan suara + persentase ketepatan ---------- */
+const words = s => String(s).toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean);
+
+// Cocokkan kata target dengan hasil ucapan (LCS). Hasil: persentase + penanda per kata.
+function score(target, heard) {
+  const t = words(target), h = words(heard), d = [];
+  for (let i = 0; i <= t.length; i++) { d[i] = new Array(h.length + 1).fill(0); }
+  for (let i = 1; i <= t.length; i++)
+    for (let j = 1; j <= h.length; j++)
+      d[i][j] = t[i - 1] === h[j - 1] ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]);
+  const ok = new Array(t.length).fill(false);
+  let i = t.length, j = h.length;
+  while (i > 0 && j > 0) {
+    if (t[i - 1] === h[j - 1]) { ok[i - 1] = true; i--; j--; }
+    else if (d[i - 1][j] >= d[i][j - 1]) i--; else j--;
+  }
+  const orig = String(target).split(/\s+/).filter(Boolean);
+  const hit = ok.filter(Boolean).length;
+  // penalti kecil bila siswa mengucapkan banyak kata tambahan
+  const extra = Math.max(0, h.length - t.length);
+  const acc = Math.max(0, Math.round(hit / t.length * 100 - Math.min(20, extra * 5)));
+  return { acc, marks: orig.map((w, k) => ({ w, ok: ok[k] })) };
+}
+
+function listen(q) {
+  if (!supportSR()) { $('#msg').innerHTML = '<div class="err">Pengenalan suara tidak didukung. Buka dengan Google Chrome (desktop/Android) atau gunakan tombol Lewati.</div>'; return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 3;
+  let got = false;
+  rec.onstart = () => { listening = true; render(); };
+  rec.onresult = e => {
+    got = true;
+    let best = null;
+    for (let k = 0; k < e.results[0].length; k++) {
+      const txt = e.results[0][k].transcript, r = score(q.target, txt);
+      if (!best || r.acc > best.acc) best = { ...r, text: txt };
+    }
+    const prev = S.C[q.id], tries = (prev ? prev.tries : 0) + 1;
+    S.C[q.id] = (prev && prev.acc > best.acc) ? { ...prev, tries } : { ...best, tries };
+  };
+  rec.onerror = e => {
+    got = true; listening = false; render();
+    const m = { 'not-allowed': 'Izin mikrofon ditolak. Izinkan mikrofon di browser lalu coba lagi.', 'service-not-allowed': 'Mikrofon diblokir pada halaman ini. Coba buka link aplikasi langsung di Chrome.', 'no-speech': 'Suara tidak terdengar. Coba lagi lebih dekat ke mikrofon.', 'audio-capture': 'Mikrofon tidak ditemukan.', 'network': 'Koneksi internet bermasalah.' };
+    $('#msg').innerHTML = '<div class="err">' + esc(m[e.error] || ('Kesalahan: ' + e.error)) + '</div>';
+  };
+  rec.onend = () => { const was = listening; listening = false; if (was || got) render(); };
+  try { rec.start(); } catch (x) { listening = false; }
+}
+function stopRec() { const was = listening; listening = false; if (rec) { try { rec.abort(); } catch (x) {} rec = null; } if (was && steps[S.i] && steps[S.i].s === 'C') render(); }
+function speak(t) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.speak(u);
+}
+
+/* ---------- Lanjut / Kirim ---------- */
+function next() {
+  stopRec();
+  if (S.i < steps.length - 1) { S.i++; render(); return; }
+  if (busy) return;
+  const un = steps.filter(s => !ready(s)).length;
+  if (un && !confirm('Masih ada ' + un + ' soal belum dijawab. Tetap kirim?')) return;
+  busy = true; $('#nx').disabled = true; $('#nx').innerHTML = '<span class="spin"></span> Mengirim…';
+  const payload = {
+    nama: S.nama, kelas: S.kelas,
+    arrange: Q.arrange.map(q => ({ id: q.id, answer: (S.A[q.id] || []).map(i => q.words[i]).join(' ') })),
+    translate: Q.translate.map(q => ({ id: q.id, answer: S.B[q.id] || '' })),
+    speak: Q.speak.map(q => ({ id: q.id, accuracy: S.C[q.id] ? S.C[q.id].acc : 0, transcript: S.C[q.id] ? S.C[q.id].text : '' }))
+  };
+  call('submitAnswers', payload,
+    r => { busy = false; result(r); },
+    e => { busy = false; render(); $('#err').innerHTML = '<div class="err">Gagal mengirim: ' + esc(e.message || e) + '. Jawabanmu masih tersimpan di halaman ini, coba kirim lagi.</div>'; });
+}
+
+function result(r) {
+  $('#bar').style.width = '100%';
+  const ans = (m, id) => esc(m[id] || '-');
+  const ra = r.reviewA.map(x => `<div class="rv">${x.pts ? '✅' : '❌'} A${x.id}. <b>${esc((S.A[x.id] || []).map(i => Q.arrange[x.id - 1].words[i]).join(' ') || '-')}</b>${x.pts ? '' : `<br><span class="k">Jawaban: ${esc(x.key)}</span>`}</div>`).join('');
+  const rb = r.reviewB.map(x => `<div class="rv">${x.pts === 100 ? '✅' : x.pts ? '🟡' : '❌'} B${x.id}. <b>${ans(S.B, x.id)}</b>${x.pts === 100 ? '' : `<br><span class="k">Contoh jawaban: ${esc(x.key)}</span>`}</div>`).join('');
+  const rc = Q.speak.map(q => `<div class="rv">🎤 C${q.id}. ${esc(q.topic)} — <b>${S.C[q.id] ? S.C[q.id].acc : 0}%</b></div>`).join('');
+  $('#app').innerHTML = `<div class="center"><span class="tag">Selesai</span><h2>Terima kasih, ${esc(r.nama)}!</h2>
+    <div class="pct ${r.final >= 75 ? 'good' : r.final >= 50 ? 'mid' : 'low'}">${r.final}</div><div class="note">Nilai akhir (rata-rata A, B, C)</div></div>
+    <div class="sc"><div><b>${r.scoreA}</b>Arrange</div><div><b>${r.scoreB}</b>Translate</div><div><b>${r.scoreC}%</b>Pronunciation</div></div>
+    <p class="note">Nilai Pronunciation berasal dari kecocokan hasil pengenalan suara dengan kalimat target. Penilaian rubrik lengkap (fluency, vocabulary, confidence) diisi guru.</p>
+    <details><summary><b>Pembahasan A</b></summary>${ra}</details>
+    <details><summary><b>Pembahasan B</b></summary>${rb}</details>
+    <details><summary><b>Hasil Speaking C</b></summary>${rc}</details>`;
+}
+</script>
+</body>
+</html>
